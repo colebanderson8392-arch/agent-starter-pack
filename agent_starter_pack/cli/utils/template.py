@@ -13,6 +13,7 @@
 # limitations under the License.
 
 import json
+from functools import lru_cache
 import logging
 import os
 import pathlib
@@ -213,6 +214,29 @@ DEPLOYMENT_FOLDERS = ["cloud_run", "agent_engine"]
 DEFAULT_FRONTEND = "None"
 
 
+@lru_cache(maxsize=1)
+def _get_raw_agent_configs() -> list[dict]:
+    """Internal helper to load and cache agent configurations."""
+    agents_dir = pathlib.Path(__file__).parent.parent.parent / "agents"
+    configs = []
+
+    if not agents_dir.exists():
+        return configs
+
+    for agent_dir in agents_dir.iterdir():
+        if agent_dir.is_dir() and not agent_dir.name.startswith("__"):
+            template_config_path = agent_dir / ".template" / "templateconfig.yaml"
+            if template_config_path.exists():
+                try:
+                    with open(template_config_path, encoding="utf-8") as f:
+                        config = yaml.safe_load(f)
+                    config["_agent_name"] = agent_dir.name
+                    configs.append(config)
+                except Exception as e:
+                    logging.warning(f"Could not load agent from {agent_dir}: {e}")
+    return configs
+
+
 def get_available_agents(deployment_target: str | None = None) -> dict:
     """Dynamically load available agents from the agents directory.
 
@@ -230,37 +254,26 @@ def get_available_agents(deployment_target: str | None = None) -> dict:
 
     agents_list = []
     priority_agents_dict = dict.fromkeys(PRIORITY_AGENTS)  # Track priority agents
-    agents_dir = pathlib.Path(__file__).parent.parent.parent / "agents"
 
-    for agent_dir in agents_dir.iterdir():
-        if agent_dir.is_dir() and not agent_dir.name.startswith("__"):
-            template_config_path = agent_dir / ".template" / "templateconfig.yaml"
-            if template_config_path.exists():
-                try:
-                    with open(template_config_path, encoding="utf-8") as f:
-                        config = yaml.safe_load(f)
-                    agent_name = agent_dir.name
+    for config in _get_raw_agent_configs():
+        agent_name = config["_agent_name"]
 
-                    # Skip if deployment target specified and agent doesn't support it
-                    if deployment_target:
-                        targets = config.get("settings", {}).get(
-                            "deployment_targets", []
-                        )
-                        if isinstance(targets, str):
-                            targets = [targets]
-                        if deployment_target not in targets:
-                            continue
+        # Skip if deployment target specified and agent doesn't support it
+        if deployment_target:
+            targets = config.get("settings", {}).get("deployment_targets", [])
+            if isinstance(targets, str):
+                targets = [targets]
+            if deployment_target not in targets:
+                continue
 
-                    description = config.get("description", "No description available")
-                    agent_info = {"name": agent_name, "description": description}
+        description = config.get("description", "No description available")
+        agent_info = {"name": agent_name, "description": description}
 
-                    # Add to priority list or regular list based on agent name
-                    if agent_name in PRIORITY_AGENTS:
-                        priority_agents_dict[agent_name] = agent_info
-                    else:
-                        agents_list.append(agent_info)
-                except Exception as e:
-                    logging.warning(f"Could not load agent from {agent_dir}: {e}")
+        # Add to priority list or regular list based on agent name
+        if agent_name in PRIORITY_AGENTS:
+            priority_agents_dict[agent_name] = agent_info
+        else:
+            agents_list.append(agent_info)
 
     # Sort the non-priority agents
     agents_list.sort(key=lambda x: x["name"])
