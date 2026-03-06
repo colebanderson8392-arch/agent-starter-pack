@@ -1292,71 +1292,73 @@ def replace_region_in_files(
     else:
         data_store_region = "global"
 
-    for file_path in project_path.rglob("*"):
-        # Skip directories and files with unwanted extensions
-        if (
-            file_path.is_dir()
-            or any(skip_dir in file_path.parts for skip_dir in skip_dirs)
-            or (
+    for root, dirs, files in os.walk(project_path):
+        # Prune skip_dirs to avoid unnecessary traversal
+        dirs[:] = [d for d in dirs if d not in skip_dirs]
+
+        for file in files:
+            file_path = pathlib.Path(root) / file
+
+            # Skip files with unwanted extensions
+            if (
                 file_path.suffix not in allowed_extensions
                 and file_path.name not in allowed_extensions
-            )
-        ):
-            continue
+            ):
+                continue
 
-        try:
-            content = file_path.read_text()
-            modified = False
+            try:
+                content = file_path.read_text()
+                modified = False
 
-            # Replace standard region references
-            if "us-central1" in content:
-                if debug:
-                    logging.debug(f"Replacing region in {file_path}")
-                content = content.replace("us-central1", new_region)
-                modified = True
+                # Replace standard region references
+                if "us-central1" in content:
+                    if debug:
+                        logging.debug(f"Replacing region in {file_path}")
+                    content = content.replace("us-central1", new_region)
+                    modified = True
 
-            # Replace data_store_region region if present (all variants)
-            if 'data_store_region = "us"' in content:
-                if debug:
-                    logging.debug(f"Replacing vertex_ai_search region in {file_path}")
-                content = content.replace(
-                    'data_store_region = "us"',
-                    f'data_store_region = "{data_store_region}"',
-                )
-                modified = True
-            elif 'data_store_region="us"' in content:
-                if debug:
-                    logging.debug(f"Replacing data_store_region in {file_path}")
-                content = content.replace(
-                    'data_store_region="us"', f'data_store_region="{data_store_region}"'
-                )
-                modified = True
-            elif 'data-store-region="us"' in content:
-                if debug:
-                    logging.debug(f"Replacing data-store-region in {file_path}")
-                content = content.replace(
-                    'data-store-region="us"', f'data-store-region="{data_store_region}"'
-                )
-                modified = True
-            elif "_DATA_STORE_REGION: us" in content:
-                if debug:
-                    logging.debug(f"Replacing _DATA_STORE_REGION in {file_path}")
-                content = content.replace(
-                    "_DATA_STORE_REGION: us", f"_DATA_STORE_REGION: {data_store_region}"
-                )
-                modified = True
-            elif '"DATA_STORE_REGION", "us"' in content:
-                if debug:
-                    logging.debug(f"Replacing DATA_STORE_REGION in {file_path}")
-                content = content.replace(
-                    '"DATA_STORE_REGION", "us"',
-                    f'"DATA_STORE_REGION", "{data_store_region}"',
-                )
-                modified = True
+                # Replace data_store_region region if present (all variants)
+                if 'data_store_region = "us"' in content:
+                    if debug:
+                        logging.debug(f"Replacing vertex_ai_search region in {file_path}")
+                    content = content.replace(
+                        'data_store_region = "us"',
+                        f'data_store_region = "{data_store_region}"',
+                    )
+                    modified = True
+                elif 'data_store_region="us"' in content:
+                    if debug:
+                        logging.debug(f"Replacing data_store_region in {file_path}")
+                    content = content.replace(
+                        'data_store_region="us"', f'data_store_region="{data_store_region}"'
+                    )
+                    modified = True
+                elif 'data-store-region="us"' in content:
+                    if debug:
+                        logging.debug(f"Replacing data-store-region in {file_path}")
+                    content = content.replace(
+                        'data-store-region="us"', f'data-store-region="{data_store_region}"'
+                    )
+                    modified = True
+                elif "_DATA_STORE_REGION: us" in content:
+                    if debug:
+                        logging.debug(f"Replacing _DATA_STORE_REGION in {file_path}")
+                    content = content.replace(
+                        "_DATA_STORE_REGION: us", f"_DATA_STORE_REGION: {data_store_region}"
+                    )
+                    modified = True
+                elif '"DATA_STORE_REGION", "us"' in content:
+                    if debug:
+                        logging.debug(f"Replacing DATA_STORE_REGION in {file_path}")
+                    content = content.replace(
+                        '"DATA_STORE_REGION", "us"',
+                        f'"DATA_STORE_REGION", "{data_store_region}"',
+                    )
+                    modified = True
 
-            if modified:
-                file_path.write_text(content)
+                if modified:
+                    file_path.write_text(content)
 
-        except UnicodeDecodeError:
-            # Skip files that can't be read as text
-            continue
+            except UnicodeDecodeError:
+                # Skip files that can't be read as text
+                continue
