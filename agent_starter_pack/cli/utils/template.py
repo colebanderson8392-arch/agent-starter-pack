@@ -12,6 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+from functools import lru_cache
 import json
 import logging
 import os
@@ -213,6 +214,14 @@ DEPLOYMENT_FOLDERS = ["cloud_run", "agent_engine"]
 DEFAULT_FRONTEND = "None"
 
 
+
+@lru_cache(maxsize=None)
+def _load_yaml(path: pathlib.Path) -> dict:
+    """Load a YAML file with caching."""
+    with open(path, encoding="utf-8") as f:
+        return yaml.safe_load(f)
+
+
 def get_available_agents(deployment_target: str | None = None) -> dict:
     """Dynamically load available agents from the agents directory.
 
@@ -237,8 +246,7 @@ def get_available_agents(deployment_target: str | None = None) -> dict:
             template_config_path = agent_dir / ".template" / "templateconfig.yaml"
             if template_config_path.exists():
                 try:
-                    with open(template_config_path, encoding="utf-8") as f:
-                        config = yaml.safe_load(f)
+                    config = _load_yaml(template_config_path)
                     agent_name = agent_dir.name
 
                     # Skip if deployment target specified and agent doesn't support it
@@ -286,9 +294,8 @@ def load_template_config(template_dir: pathlib.Path) -> dict[str, Any]:
         return {}
 
     try:
-        with open(config_file, encoding="utf-8") as f:
-            config = yaml.safe_load(f)
-            return config if config else {}
+        config = _load_yaml(config_file)
+        return config if config else {}
     except Exception as e:
         logging.error(f"Error loading template config: {e}")
         return {}

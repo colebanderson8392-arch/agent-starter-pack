@@ -14,6 +14,7 @@
 
 """Utilities for managing uv lock files and dependencies."""
 
+from functools import lru_cache
 import pathlib
 from pathlib import Path
 from typing import NamedTuple
@@ -26,6 +27,14 @@ class AgentConfig(NamedTuple):
 
     targets: set[str]
     dependencies: list[str]
+
+
+
+@lru_cache(maxsize=None)
+def _load_yaml(path: pathlib.Path) -> dict:
+    """Load a YAML file with caching."""
+    with open(path, encoding="utf-8") as f:
+        return yaml.safe_load(f)
 
 
 def get_agent_configs(
@@ -49,8 +58,7 @@ def get_agent_configs(
         if not config_file.exists():
             continue
 
-        with open(config_file, encoding="utf-8") as f:
-            config = yaml.safe_load(f)
+        config = _load_yaml(config_file)
 
         agent_name = agent_dir.name
         settings = config.get("settings", {})
