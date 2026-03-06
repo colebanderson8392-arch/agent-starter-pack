@@ -38,10 +38,13 @@ from .agent import app as adk_app
 from .app_utils.telemetry import setup_telemetry
 from .app_utils.typing import Feedback
 
+allow_origins = (
+    os.getenv("ALLOW_ORIGINS", "").split(",") if os.getenv("ALLOW_ORIGINS") else ["*"]
+)
 app = FastAPI()
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=allow_origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )

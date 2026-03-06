@@ -1319,7 +1319,7 @@ Serverless container platform for custom web applications.
         agents_dir=os.path.dirname(os.path.abspath(__file__)),
         session_service_uri="sqlite:///./sessions.db", # In-container SQLite, for simple cases
         # For production: use a persistent DB (Cloud SQL) or VertexAiSessionService
-        allow_origins=["*"],
+        allow_origins=["https://your-domain.com"],  # Update for production
         web=True # Serve ADK UI
     )
     # uvicorn.run(app, host="0.0.0.0", port=int(os.environ.get("PORT", 8080))) # If running directly
