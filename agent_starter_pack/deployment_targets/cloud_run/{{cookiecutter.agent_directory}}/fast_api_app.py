@@ -39,9 +39,13 @@ from .app_utils.telemetry import setup_telemetry
 from .app_utils.typing import Feedback
 
 app = FastAPI()
+
+allow_origins = [
+    o.strip() for o in os.getenv("ALLOW_ORIGINS", "*").split(",") if o.strip()
+]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=allow_origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -334,9 +338,9 @@ _, project_id = google.auth.default()
 logging_client = google_cloud_logging.Client()
 logger = logging_client.logger(__name__)
 {%- if not cookiecutter.is_a2a %}
-allow_origins = (
-    os.getenv("ALLOW_ORIGINS", "").split(",") if os.getenv("ALLOW_ORIGINS") else None
-)
+allow_origins = [
+    o.strip() for o in os.getenv("ALLOW_ORIGINS", "*").split(",") if o.strip()
+]
 {%- endif %}
 
 # Artifact bucket for ADK (created by Terraform, passed via env var)
