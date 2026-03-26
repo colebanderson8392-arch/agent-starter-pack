@@ -200,7 +200,6 @@ inspector: setup-inspector-if-needed build-inspector-if-needed
 	cd tools/a2a-inspector/backend && uv run app.py
 
 # Internal: Setup inspector if not already present (runs once)
-# TODO: Update to --branch v1.0.0 when a2a-inspector publishes releases
 setup-inspector-if-needed:
 	@if [ ! -d "tools/a2a-inspector" ]; then \
 		echo "" && \
@@ -208,7 +207,7 @@ setup-inspector-if-needed:
 		echo "" && \
 		mkdir -p tools && \
 		git clone --quiet https://github.com/a2aproject/a2a-inspector.git tools/a2a-inspector && \
-		(cd tools/a2a-inspector && git -c advice.detachedHead=false checkout --quiet 893e4062f6fbd85a8369228ce862ebbf4a025694) && \
+		(cd tools/a2a-inspector && git -c advice.detachedHead=false checkout --quiet v0.1.0) && \
 		echo "📥 Installing Python dependencies..." && \
 		(cd tools/a2a-inspector && uv sync --quiet) && \
 		echo "📥 Installing Node.js dependencies..." && \
