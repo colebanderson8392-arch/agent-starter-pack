@@ -315,7 +315,6 @@ class TestCreateCommand:
         runner = CliRunner()
 
         with patch("pathlib.Path.exists", return_value=False):
-            # FIX: Add --auto-approve to prevent calling an unmocked interactive prompt.
             result = runner.invoke(
                 create,
                 ["test-project", "--agent", "non_existent_agent", "--auto-approve"],
