@@ -128,13 +128,11 @@ def process_data(
 
     def create_answers_markdown(answers: list) -> str:
         """Convert each answer's HTML to markdown and concatenate into a single markdown text."""
-        answers_md = ""
+        md_parts = []
         for index, answer_record in enumerate(answers):
-            answers_md += (
-                f"\n\n## Answer {index + 1}:\n"  # Answer number is H2 heading size
-            )
-            answers_md += convert_html_to_markdown(answer_record["body"])
-        return answers_md
+            md_parts.append(f"\n\n## Answer {index + 1}:\n")
+            md_parts.append(convert_html_to_markdown(answer_record["body"]))
+        return "".join(md_parts)
 
     def create_table_if_not_exist(
         df: bpd.DataFrame,
@@ -428,13 +426,11 @@ def process_data(
 
     def create_answers_markdown(answers: list) -> str:
         """Convert each answer's HTML to markdown and concatenate into a single markdown text."""
-        answers_md = ""
+        md_parts = []
         for index, answer_record in enumerate(answers):
-            answers_md += (
-                f"\n\n## Answer {index + 1}:\n"  # Answer number is H2 heading size
-            )
-            answers_md += convert_html_to_markdown(answer_record["body"])
-        return answers_md
+            md_parts.append(f"\n\n## Answer {index + 1}:\n")
+            md_parts.append(convert_html_to_markdown(answer_record["body"]))
+        return "".join(md_parts)
 
     def create_table_if_not_exist(
         df: bpd.DataFrame,
